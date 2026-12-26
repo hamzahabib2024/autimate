@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/services/app_services.dart';
-import '../../../l10n/generated/app_localizations.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../l10n/generated/app_localizations.dart';
+import '../domain/auth_outcome.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({required this.appState, super.key});
@@ -17,37 +18,69 @@ class _AuthScreenState extends State<AuthScreen> {
   final email = TextEditingController();
   final password = TextEditingController();
 
+  bool loading = false;
+  bool _registering = false;
+  AuthOutcome? _error;
+  bool _resetSent = false;
+
   @override
   void dispose() {
     email.dispose();
     password.dispose();
     super.dispose();
   }
-  bool loading = false;
-  String? error;
 
-  Future<void> _signIn() async {
+  Future<AuthOutcome?> _run(Future<AuthOutcome> Function() action) async {
     setState(() {
       loading = true;
-      error = null;
+      _error = null;
+      _resetSent = false;
     });
-    final valid = await widget.appState.authRepository.signIn(
-      email.text,
-      password.text,
-    );
-    if (!mounted) return;
+    final outcome = await action();
+    if (!mounted) return null;
     setState(() {
       loading = false;
-      error = valid ? null : AppLocalizations.of(context).authErrorRequired;
+      _error = outcome.ok ? null : outcome;
     });
+    return outcome;
+  }
+
+  Future<void> _submit() async {
+    final auth = widget.appState.authRepository;
+    final outcome = await _run(
+      () => _registering
+          ? auth.register(email.text, password.text)
+          : auth.signIn(email.text, password.text),
+    );
     // The shell watches AppState, not this screen, so a successful sign-in
     // has to be reported or the caregiver stays on the form.
-    if (valid) widget.appState.markSignedIn();
+    if (outcome?.ok ?? false) widget.appState.markSignedIn();
   }
+
+  Future<void> _resetPassword() async {
+    final outcome = await _run(
+      () => widget.appState.authRepository.sendPasswordReset(email.text),
+    );
+    if (mounted && (outcome?.ok ?? false)) setState(() => _resetSent = true);
+  }
+
+  String _message(AppLocalizations l10n, AuthOutcome outcome) =>
+      switch (outcome) {
+        AuthOutcome.missingFields => l10n.authErrorRequired,
+        AuthOutcome.invalidEmail => l10n.authErrorInvalidEmail,
+        AuthOutcome.wrongCredentials => l10n.authErrorWrongCredentials,
+        AuthOutcome.emailInUse => l10n.authErrorEmailInUse,
+        AuthOutcome.weakPassword => l10n.authErrorWeakPassword,
+        AuthOutcome.network => l10n.authErrorNetwork,
+        AuthOutcome.tooManyAttempts => l10n.authErrorTooManyAttempts,
+        AuthOutcome.success ||
+        AuthOutcome.unavailable => l10n.authErrorUnavailable,
+      };
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final error = _error;
     return Scaffold(
       body: Center(
         child: SingleChildScrollView(
@@ -65,29 +98,40 @@ class _AuthScreenState extends State<AuthScreen> {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  l10n.authTagline,
-                  textAlign: TextAlign.center,
-                ),
+                Text(l10n.authTagline, textAlign: TextAlign.center),
                 const SizedBox(height: 28),
                 TextField(
                   controller: email,
                   keyboardType: TextInputType.emailAddress,
+                  autocorrect: false,
+                  autofillHints: const [AutofillHints.email],
                   decoration: InputDecoration(labelText: l10n.parentEmail),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: password,
                   obscureText: true,
+                  autofillHints: [
+                    _registering
+                        ? AutofillHints.newPassword
+                        : AutofillHints.password,
+                  ],
                   decoration: InputDecoration(labelText: l10n.password),
                 ),
-                if (error != null)
+                if (error != null || _resetSent)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
-                    child: Text(
-                      error!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        error != null
+                            ? _message(l10n, error)
+                            : l10n.authResetSent,
+                        style: error == null
+                            ? null
+                            : TextStyle(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
                       ),
                     ),
                   ),
@@ -95,14 +139,43 @@ class _AuthScreenState extends State<AuthScreen> {
                 ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 56),
                   child: FilledButton(
-                    onPressed: loading ? null : _signIn,
-                    child: Text(loading ? l10n.signingIn : l10n.signIn),
+                    onPressed: loading ? null : _submit,
+                    child: Text(
+                      loading
+                          ? l10n.signingIn
+                          : _registering
+                          ? l10n.createParentAccount
+                          : l10n.signIn,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
+                if (!_registering)
+                  TextButton(
+                    onPressed: loading ? null : _resetPassword,
+                    child: Text(l10n.authForgotPassword),
+                  ),
                 TextButton(
-                  onPressed: () {},
-                  child: Text(l10n.createParentAccount),
+                  onPressed: loading
+                      ? null
+                      : () => setState(() {
+                          _registering = !_registering;
+                          _error = null;
+                          _resetSent = false;
+                        }),
+                  child: Text(
+                    _registering
+                        ? l10n.authHaveAccount
+                        : l10n.createParentAccount,
+                  ),
+                ),
+                // A child must be able to use the app with no internet and
+                // no account, so the backend never becomes a locked door.
+                TextButton(
+                  onPressed: loading
+                      ? null
+                      : widget.appState.continueWithoutAccount,
+                  child: Text(l10n.authContinueWithout),
                 ),
               ],
             ),

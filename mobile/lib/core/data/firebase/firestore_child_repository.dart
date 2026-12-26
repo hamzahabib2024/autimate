@@ -48,6 +48,9 @@ class FirestoreChildRepository implements ChildRepository {
           id: doc.id,
           name: doc.data()['name'] as String? ?? '',
           supportLevel: doc.data()['supportLevel'] as String? ?? 'Beginner',
+          speechGender: ChildProfile.speechGenderFrom(
+            doc.data()['speechGender'],
+          ),
         ),
       ),
     );
@@ -60,6 +63,7 @@ class FirestoreChildRepository implements ChildRepository {
     await _db.doc(FirestorePaths.child(child.id)).set({
       'name': child.name,
       'supportLevel': child.supportLevel,
+      if (child.speechGender != null) 'speechGender': child.speechGender!.name,
       // The saving caregiver is always on the list; arrayUnion means adding
       // a teacher later never removes the parent.
       FirestorePaths.caregiverIdsField: FieldValue.arrayUnion([uid]),

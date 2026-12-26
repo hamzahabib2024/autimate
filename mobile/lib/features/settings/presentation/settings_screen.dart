@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/services/app_services.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../../shared/widgets/speech_gender_picker.dart';
+import '../../communication/domain/sentence_realiser.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_widgets.dart';
@@ -37,12 +39,17 @@ class SettingsScreen extends StatelessWidget {
     );
     if (draft == null) return;
     if (existing == null) {
-      appState.addChild(name: draft.name, supportLevel: draft.level);
+      appState.addChild(
+        name: draft.name,
+        supportLevel: draft.level,
+        speechGender: draft.speechGender,
+      );
     } else {
       appState.updateChild(
         id: existing.id,
         name: draft.name,
         supportLevel: draft.level,
+        speechGender: draft.speechGender,
       );
     }
   }
@@ -181,9 +188,20 @@ class SettingsScreen extends StatelessWidget {
                 onTap: () {},
               ),
               ListTile(
-                leading: const Icon(Icons.logout),
-                title: Text(l10n.signOut),
-                onTap: appState.signOut,
+                leading: Icon(
+                  appState.localOnly ? Icons.login : Icons.logout,
+                ),
+                title: Text(
+                  appState.localOnly ? l10n.signIn : l10n.signOut,
+                ),
+                onTap: () async {
+                  await appState.signOut();
+                  if (!context.mounted) return;
+                  // Settings is a pushed route, so the shell swapping to the
+                  // auth screen underneath it was invisible. Return to the
+                  // root so the sign-in form is what the caregiver sees.
+                  Navigator.of(context).popUntil((route) => route.isFirst);
+                },
               ),
             ],
           ),
@@ -195,10 +213,15 @@ class SettingsScreen extends StatelessWidget {
 
 /// What the child-profile dialog returns.
 class _ChildDraft {
-  const _ChildDraft({required this.name, required this.level});
+  const _ChildDraft({
+    required this.name,
+    required this.level,
+    this.speechGender,
+  });
 
   final String name;
   final String level;
+  final UrduGender? speechGender;
 }
 
 /// Create or edit a child profile.
@@ -219,6 +242,7 @@ class _ChildProfileDialogState extends State<_ChildProfileDialog> {
   late final TextEditingController _name =
       TextEditingController(text: widget.existing?.name);
   late String _level = widget.existing?.supportLevel ?? 'Beginner';
+  late UrduGender? _speechGender = widget.existing?.speechGender;
 
   @override
   void dispose() {
@@ -238,8 +262,10 @@ class _ChildProfileDialogState extends State<_ChildProfileDialog> {
     final isNew = widget.existing == null;
     return AlertDialog(
       title: Text(isNew ? l10n.addChildLabel : l10n.editProfileTitle),
+      scrollable: true,
       content: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           TextField(
             key: ValueKey(isNew ? 'add-child-name' : 'edit-child-name'),
@@ -249,6 +275,11 @@ class _ChildProfileDialogState extends State<_ChildProfileDialog> {
               labelText: l10n.childNameLabel,
               border: const OutlineInputBorder(),
             ),
+          ),
+          const SizedBox(height: 12),
+          SpeechGenderPicker(
+            value: _speechGender,
+            onChanged: (value) => setState(() => _speechGender = value),
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -278,7 +309,13 @@ class _ChildProfileDialogState extends State<_ChildProfileDialog> {
           onPressed: () {
             final name = _name.text.trim();
             if (name.isEmpty) return;
-            Navigator.of(context).pop(_ChildDraft(name: name, level: _level));
+            Navigator.of(context).pop(
+              _ChildDraft(
+                name: name,
+                level: _level,
+                speechGender: _speechGender,
+              ),
+            );
           },
           child: Text(l10n.save),
         ),

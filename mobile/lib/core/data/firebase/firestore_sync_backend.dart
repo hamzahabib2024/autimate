@@ -19,11 +19,20 @@ class FirestoreSyncBackend {
   FirestoreSyncBackend({
     required FirebaseFirestore firestore,
     required String Function() currentUid,
+    this.cloudChildId,
+    this.timeout = const Duration(seconds: 10),
   }) : _db = firestore,
        _uid = currentUid;
 
   final FirebaseFirestore _db;
   final String Function() _uid;
+
+  /// Maps a child id queued before sign-in to its document id.
+  final String Function(String childId, String uid)? cloudChildId;
+
+  /// Firestore writes only finish when the server answers, so offline they
+  /// would block the queue forever. A write that times out stays queued.
+  final Duration timeout;
 
   /// Drains everything currently queued. Returns how many writes were
   /// accepted; anything not accepted stays queued for the next attempt.
@@ -37,11 +46,13 @@ class FirestoreSyncBackend {
     try {
       // Writes are addressed by child, matching the rules' ownership model.
       if (write.childId.isEmpty) return false;
+      final childId =
+          cloudChildId?.call(write.childId, uid) ?? write.childId;
       final collection = switch (write.kind) {
-        PendingWriteKind.session => FirestorePaths.sessions(write.childId),
-        PendingWriteKind.cardUsage => FirestorePaths.cardUsage(write.childId),
+        PendingWriteKind.session => FirestorePaths.sessions(childId),
+        PendingWriteKind.cardUsage => FirestorePaths.cardUsage(childId),
         PendingWriteKind.observation =>
-          FirestorePaths.observations(write.childId),
+          FirestorePaths.observations(childId),
       };
       // The queue's own id is the document id, so replaying a write that
       // actually succeeded before a crash overwrites rather than duplicates.
@@ -49,10 +60,10 @@ class FirestoreSyncBackend {
       // drain idempotent.
       await _db.doc('$collection/${write.id}').set({
         ...write.payload,
-        'childId': write.childId,
+        'childId': childId,
         'recordedAt': write.recordedAt.toIso8601String(),
         'syncedAt': DateTime.now().toIso8601String(),
-      }, SetOptions(merge: true));
+      }, SetOptions(merge: true)).timeout(timeout);
       return true;
     } catch (error) {
       debugPrint('Sync write ${write.id} deferred: $error');

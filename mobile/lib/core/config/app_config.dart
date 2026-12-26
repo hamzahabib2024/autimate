@@ -1,8 +1,8 @@
 /// Compile-time environment configuration.
 ///
 /// Values are supplied with `--dart-define` (see `.env.example` at the
-/// repository root). Every value has a safe default so the app runs in
-/// mock/offline mode without any credentials.
+/// repository root). A plain build uses the project in `firebase_options.dart`;
+/// `AUTIMATE_ENVIRONMENT=mock` forces a local-only demo build.
 class AppConfig {
   const AppConfig({
     this.environment = 'mock',
@@ -15,10 +15,9 @@ class AppConfig {
 
   /// Builds the configuration from `--dart-define` entries.
   factory AppConfig.fromEnvironment() => AppConfig(
-    // environment: const String.fromEnvironment('AUTIMATE_ENVIRONMENT'),
     environment: const String.fromEnvironment(
       'AUTIMATE_ENVIRONMENT',
-      defaultValue: 'mock',
+      defaultValue: 'production',
     ),
     firebaseApiKey: const String.fromEnvironment('AUTIMATE_FIREBASE_API_KEY'),
     firebaseAppId: const String.fromEnvironment('AUTIMATE_FIREBASE_APP_ID'),

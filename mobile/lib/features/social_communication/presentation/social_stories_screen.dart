@@ -107,6 +107,10 @@ class _StoryReaderState extends State<_StoryReader> {
   bool _finished = false;
   SupportLevel? _levelAtStart;
   bool _dismissedLevelChange = false;
+  DateTime _startedAt = DateTime.now();
+
+  /// Questions that needed another try. The score counts first tries.
+  final Set<int> _retried = {};
 
   bool get _isUrdu => widget.appState.locale.languageCode == 'ur';
 
@@ -149,6 +153,7 @@ class _StoryReaderState extends State<_StoryReader> {
     final question = widget.story.questions[_questionIndex];
     setState(() {
       _lastAnswerCorrect = question.isCorrect(index);
+      if (!_lastAnswerCorrect!) _retried.add(_questionIndex);
       if (_lastAnswerCorrect ?? false) {
         // Advancing clears the praise so it cannot linger under an
         // unanswered question.
@@ -158,12 +163,24 @@ class _StoryReaderState extends State<_StoryReader> {
           unawaited(_speakQuestionIfNeeded());
         } else {
           if (!_finished) {
-            widget.appState.recordSessionCompleted(
-              childId: widget.appState.selectedChild.id,
-              level: _levelAtStart ??
-                  widget.appState.effectiveSupportFor(
-                    widget.appState.selectedChild.id,
-                  ),
+            final appState = widget.appState;
+            final level =
+                _levelAtStart ??
+                appState.effectiveSupportFor(appState.selectedChild.id);
+            final starred = appState.recordSessionCompleted(
+              childId: appState.selectedChild.id,
+              level: level,
+            );
+            final total = widget.story.questions.length;
+            unawaited(
+              appState.recordActivity(
+                type: 'social_story',
+                score: total - _retried.length,
+                total: total,
+                startedAt: _startedAt,
+                level: level,
+                starsAwarded: starred ? 1 : 0,
+              ),
             );
           }
           _finished = true;
@@ -178,6 +195,8 @@ class _StoryReaderState extends State<_StoryReader> {
       _questionIndex = 0;
       _lastAnswerCorrect = null;
       _finished = false;
+      _retried.clear();
+      _startedAt = DateTime.now();
     });
   }
 
@@ -499,6 +518,9 @@ class _ConversationRunnerState extends State<_ConversationRunner> {
   late final ConversationEngine _engine =
       ConversationEngine(script: widget.script)..reset();
   String? _feedback;
+  DateTime _startedAt = DateTime.now();
+  int _stepsDone = 0;
+  final Set<int> _retried = {};
 
   bool get _isUrdu => widget.appState.locale.languageCode == 'ur';
 
@@ -510,6 +532,11 @@ class _ConversationRunnerState extends State<_ConversationRunner> {
 
   void _choose(ConversationOption option) {
     final outcome = _engine.choose(option);
+    if (outcome.advanced || outcome.completed) {
+      _stepsDone++;
+    } else {
+      _retried.add(_stepsDone);
+    }
     setState(() {
       // Only unexpected replies keep a persistent banner; fitting replies
       // advance (the avatar mood and completion celebration give praise).
@@ -518,6 +545,15 @@ class _ConversationRunnerState extends State<_ConversationRunner> {
     });
     if (outcome.completed) {
       widget.appState.awardStars(1);
+      unawaited(
+        widget.appState.recordActivity(
+          type: 'conversation',
+          score: _stepsDone - _retried.length,
+          total: _stepsDone,
+          startedAt: _startedAt,
+          starsAwarded: 1,
+        ),
+      );
       widget.appState.ttsService.speak(
         _isUrdu ? 'شاباش!' : 'Well done!',
         widget.appState.locale,
@@ -529,6 +565,9 @@ class _ConversationRunnerState extends State<_ConversationRunner> {
     setState(() {
       _engine.reset();
       _feedback = null;
+      _stepsDone = 0;
+      _retried.clear();
+      _startedAt = DateTime.now();
     });
   }
 

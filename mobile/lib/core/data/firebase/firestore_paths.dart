@@ -19,6 +19,14 @@ class FirestorePaths {
 
   static const String children = 'children';
 
+  /// The id every install gave its first child before ids were unique.
+  static const String legacyChildId = 'demo-child';
+
+  /// The document id for a child. Only the legacy id differs: shared as it
+  /// is, the first family to sync would own it and lock out all the others.
+  static String cloudChildId(String childId, String uid) =>
+      childId == legacyChildId && uid.isNotEmpty ? '$childId-$uid' : childId;
+
   static String child(String childId) => '$children/$childId';
 
   /// Append-only session history for one child.

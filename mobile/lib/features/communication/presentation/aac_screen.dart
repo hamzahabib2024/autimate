@@ -68,8 +68,10 @@ class _AacScreenState extends State<AacScreen> {
   AacCategory? _category;
   String? _durableChildId;
 
-  SpeakerProfile get _speaker =>
-      const SpeakerProfile(gender: UrduGender.masculine);
+  SpeakerProfile get _speaker => SpeakerProfile(
+    gender:
+        widget.appState.selectedChild.speechGender ?? UrduGender.masculine,
+  );
 
   AppLanguage get _language => widget.appState.locale.languageCode == 'ur'
       ? AppLanguage.ur
@@ -103,7 +105,7 @@ class _AacScreenState extends State<AacScreen> {
   /// The built-in deck plus this child's caregiver-authored cards. Custom
   /// cards project into [AacCard] so nothing downstream special-cases them.
   List<AacCard> get _fullDeck => [
-    ...aacDeck,
+    ...aacDeck.map((card) => card.forSpeaker(_speaker.gender)),
     ...widget.appState.customCards.map((card) => card.toAacCard()),
   ];
 
@@ -487,7 +489,7 @@ class _AacScreenState extends State<AacScreen> {
 
   Future<void> _saveCurrentPhrase() async {
     if (_strip.isEmpty) return;
-    const speaker = SpeakerProfile(gender: UrduGender.masculine);
+    final speaker = _speaker;
     await widget.appState.savePhrase(
       SavedPhrase(
         id: 'phrase-${DateTime.now().microsecondsSinceEpoch}',

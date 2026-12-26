@@ -56,13 +56,22 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
       switch (achievement.kind) {
         AchievementKind.firstSession => l10n.achievementFirstSession,
         AchievementKind.firstActivityType =>
-          l10n.achievementFirstActivity(achievement.detail),
+          l10n.achievementFirstActivity(_typeName(l10n, achievement.detail)),
         AchievementKind.badge => _badgeTitle(achievement.detail, l10n),
         AchievementKind.streakRecord =>
           l10n.achievementStreak(int.tryParse(achievement.detail) ?? 0),
         AchievementKind.sessionMilestone =>
           l10n.achievementSessions(int.tryParse(achievement.detail) ?? 0),
       };
+
+  String _typeName(AppLocalizations l10n, String type) => switch (type) {
+    'emotion_identification' => l10n.activityTypeEmotion,
+    'social_story' => l10n.activityTypeStory,
+    'conversation' => l10n.activityTypeConversation,
+    'learning' => l10n.activityTypeLearning,
+    'expression' => l10n.activityTypeExpression,
+    _ => type,
+  };
 
   String _badgeTitle(String badgeId, AppLocalizations l10n) {
     final definition = badgeCatalog

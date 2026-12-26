@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -97,6 +98,7 @@ class BackupService {
             id: child.id,
             name: child.name,
             supportLevel: child.supportLevel,
+            speechGender: child.speechGender,
           );
         } else {
           appState.addChildProfile(child);
@@ -121,6 +123,7 @@ class BackupService {
     }
 
     await appState.loadCustomCards(force: true);
+    appState.markProgressChanged();
     return backup.children.length;
   }
 
@@ -149,6 +152,11 @@ class BackupService {
     }
   }
 
+  /// Backups are written as UTF-8, so they must be read as UTF-8. Reading one
+  /// character per byte turned every Urdu name into unreadable symbols.
+  @visibleForTesting
+  static String decodeBytes(List<int> bytes) => utf8.decode(bytes);
+
   /// Opens the document picker and parses the chosen file.
   ///
   /// Returns null when the caregiver cancelled. Throws
@@ -173,7 +181,7 @@ class BackupService {
     try {
       final bytes = picked.bytes;
       if (bytes != null) {
-        raw = String.fromCharCodes(bytes);
+        raw = decodeBytes(bytes);
       } else {
         final path = picked.path;
         if (path == null) {

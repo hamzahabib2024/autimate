@@ -177,6 +177,10 @@ class _ActivityRunnerState extends State<_ActivityRunner> {
   bool _finished = false;
   SupportLevel? _levelAtStart;
   bool _dismissedLevelChange = false;
+  DateTime _startedAt = DateTime.now();
+
+  /// Questions that needed another try. The score counts first tries.
+  final Set<int> _retried = {};
 
   Locale get _locale => widget.appState.locale;
 
@@ -215,6 +219,7 @@ class _ActivityRunnerState extends State<_ActivityRunner> {
         widget.entry.activity.questions[_questionIndex];
     setState(() {
       _lastAnswerCorrect = question.isCorrect(index);
+      if (!_lastAnswerCorrect!) _retried.add(_questionIndex);
       if (_lastAnswerCorrect ?? false) {
         // Clear praise on advance so it cannot linger (same rule as the
         // social story comprehension checks).
@@ -224,10 +229,23 @@ class _ActivityRunnerState extends State<_ActivityRunner> {
           unawaited(_speakPromptIfNeeded());
         } else {
           final appState = widget.appState;
-          appState.recordSessionCompleted(
+          final level =
+              _levelAtStart ??
+              appState.effectiveSupportFor(appState.selectedChild.id);
+          final starred = appState.recordSessionCompleted(
             childId: appState.selectedChild.id,
-            level: _levelAtStart ??
-                appState.effectiveSupportFor(appState.selectedChild.id),
+            level: level,
+          );
+          final total = widget.entry.activity.questions.length;
+          unawaited(
+            appState.recordActivity(
+              type: 'learning',
+              score: total - _retried.length,
+              total: total,
+              startedAt: _startedAt,
+              level: level,
+              starsAwarded: starred ? 1 : 0,
+            ),
           );
           _finished = true;
         }
@@ -240,6 +258,8 @@ class _ActivityRunnerState extends State<_ActivityRunner> {
       _questionIndex = 0;
       _lastAnswerCorrect = null;
       _finished = false;
+      _retried.clear();
+      _startedAt = DateTime.now();
     });
     unawaited(_speakPromptIfNeeded());
   }

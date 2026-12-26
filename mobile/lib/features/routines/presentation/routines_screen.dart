@@ -94,6 +94,8 @@ class _RoutinesScreenState extends State<RoutinesScreen> {
       step.id,
       value,
     );
+    widget.appState.markProgressChanged();
+    if (!mounted) return;
     setState(() {
       if (value) {
         _completed.add(step.id);

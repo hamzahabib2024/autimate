@@ -86,7 +86,11 @@ class _BoardOptionsScreenState extends State<BoardOptionsScreen> {
         for (final card in widget.appState.customCards) card.id: card,
       };
       final deck = [
-        ...aacDeck,
+        ...aacDeck.map(
+          (card) => card.forSpeaker(
+            widget.appState.selectedChild.speechGender ?? UrduGender.masculine,
+          ),
+        ),
         ...widget.appState.customCards.map((card) => card.toAacCard()),
       ];
       final bytes = await widget.printer.build(

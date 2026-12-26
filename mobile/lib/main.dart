@@ -11,8 +11,10 @@ import 'firebase_options.dart';
 import 'core/providers/app_providers.dart';
 import 'core/services/app_services.dart';
 import 'core/services/tts_service.dart';
+import 'core/data/account_sync.dart';
 import 'core/data/backup/backup_service.dart';
 import 'core/data/local_store.dart';
+import 'core/data/synced_progress_repository.dart';
 import 'features/communication/data/image_source_service.dart';
 import 'features/communication/data/voice_recording_service.dart';
 import 'core/theme/app_theme.dart';
@@ -46,8 +48,8 @@ Future<void> main() async {
   final ttsService = QueuedTtsService();
   await ttsService.initialise();
 
-  // Firebase is attempted only when credentials were injected at build
-  // time, and a failure here is not fatal: the app falls back to local
+  // Firebase is on unless the build asks for AUTIMATE_ENVIRONMENT=mock, and
+  // a failure here is not fatal: the app falls back to local
   // repositories so a misconfigured backend can never cost a child the app.
   final config = AppConfig.fromEnvironment();
   // The generated options win when present; dart-defines remain the
@@ -86,10 +88,22 @@ Future<void> main() async {
   final syncBackend = container.read(syncBackendProvider);
   if (syncBackend != null) {
     final queue = container.read(offlineSyncQueueProvider);
-    unawaited(syncBackend.drain(queue));
-    appState.addListener(() {
-      if (!appState.offline) unawaited(syncBackend.drain(queue));
-    });
+    final accountSync = AccountSync(
+      appState: appState,
+      children: container.read(childRepositoryProvider),
+      localProgress: container.read(localProgressRepositoryProvider),
+      store: keyValueStore,
+      currentUid: container.read(currentUidProvider),
+      drain: () => syncBackend.drain(queue),
+    )..start();
+    final progress = appState.progressRepository;
+    if (progress is SyncedProgressRepository) {
+      progress.onQueued = () => unawaited(accountSync.sync(force: true));
+    }
+    // Coming back to the app is when a lost connection has usually returned.
+    AppLifecycleListener(
+      onResume: () => unawaited(accountSync.sync(force: true)),
+    );
   }
 
   runApp(

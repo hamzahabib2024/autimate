@@ -26,6 +26,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   late Future<_DashboardData> _data;
   List<ObservationNote> _observations = [];
   String? _loadedChildId;
+  int? _loadedRevision;
 
   @override
   void initState() {
@@ -33,12 +34,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _data = _load();
   }
 
-  /// Reloads metrics when the active profile changes while the tab is kept
-  /// alive by the shell's IndexedStack.
+  /// Reloads metrics when the active profile or its progress changes while
+  /// the tab is kept alive by the shell's IndexedStack.
   void _ensureChildData() {
     final childId = widget.appState.selectedChild.id;
-    if (_loadedChildId == childId) return;
+    final revision = widget.appState.progressRevision;
+    if (_loadedChildId == childId && _loadedRevision == revision) return;
     _loadedChildId = childId;
+    _loadedRevision = revision;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final future = _load();
@@ -59,7 +62,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final observations = await widget.appState.progressRepository
         .getObservations(child.id);
     if (!mounted) return _DashboardData.empty();
-    setState(() => _observations = observations);
+    if (widget.appState.selectedChild.id == child.id) {
+      setState(() => _observations = observations);
+    }
     return _DashboardData(
       buckets: _aggregator.aggregate(sessions, DateTime.now()),
       activityCount: sessions.length,
@@ -210,16 +215,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             SizedBox(
                               height: 120,
                               child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              mainAxisAlignment: MainAxisAlignment.spaceAround,
-                              children: [
-                                for (final bucket in data.buckets)
-                                  _Bar(
-                                    height: _barHeight(bucket.count),
-                                    label: _weekdayLabel(bucket.weekday),
-                                    count: bucket.count,
-                                  ),
-                              ],
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                                children: [
+                                  for (final bucket in data.buckets)
+                                    Expanded(
+                                      child: _Bar(
+                                        heightFactor: _barHeightFactor(bucket.count),
+                                        label: _weekdayLabel(bucket.weekday),
+                                        count: bucket.count,
+                                      ),
+                                    ),
+                                ],
                               ),
                             ),
                           ],
@@ -283,12 +290,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  double _barHeight(int count) => switch (count) {
-    0 => 12,
-    1 => 45,
-    2 => 75,
-    3 => 105,
-    _ => 130,
+  double _barHeightFactor(int count) => switch (count) {
+    0 => 0.12,
+    1 => 0.42,
+    2 => 0.64,
+    3 => 0.86,
+    _ => 0.98,
   };
 
   String _weekdayLabel(int weekday) => switch (weekday) {
@@ -466,8 +473,8 @@ class _TrendPainter extends CustomPainter {
 }
 
 class _Bar extends StatelessWidget {
-  const _Bar({required this.height, required this.label, required this.count});
-  final double height;
+  const _Bar({required this.heightFactor, required this.label, required this.count});
+  final double heightFactor;
   final String label;
   final int count;
   @override
@@ -476,19 +483,31 @@ class _Bar extends StatelessWidget {
     value: '$count',
     child: Column(
       mainAxisAlignment: MainAxisAlignment.end,
+      mainAxisSize: MainAxisSize.max,
       children: [
-        Container(
-          width: 26,
-          height: height,
-          decoration: BoxDecoration(
-            color: context.palette.communicate,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(6),
+        Expanded(
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: FractionallySizedBox(
+              heightFactor: heightFactor.clamp(0.08, 0.98),
+              widthFactor: 1,
+              child: Container(
+                width: 26,
+                decoration: BoxDecoration(
+                  color: context.palette.communicate,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(6),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
         const SizedBox(height: AppSpacing.xxs),
-        Text(label, style: Theme.of(context).textTheme.labelSmall),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(label, style: Theme.of(context).textTheme.labelSmall),
+        ),
       ],
     ),
   );

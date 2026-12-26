@@ -79,10 +79,14 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    if (!widget.appState.signedIn) return AuthScreen(appState: widget.appState);
+    // The signed-in check has to live inside the builder: sign-out notifies
+    // AppState, and this widget must swap itself for the auth screen rather
+    // than rely on an ancestor to rebuild it.
     return AnimatedBuilder(
       animation: widget.appState,
-      builder: (context, _) => _buildShell(context, l10n),
+      builder: (context, _) => widget.appState.signedIn
+          ? _buildShell(context, l10n)
+          : AuthScreen(appState: widget.appState),
     );
   }
 

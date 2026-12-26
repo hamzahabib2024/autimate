@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../../../core/services/app_services.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../../shared/widgets/speech_gender_picker.dart';
+import '../../communication/domain/sentence_realiser.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_widgets.dart';
 
@@ -38,6 +40,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
+  UrduGender? _speechGender;
+
   bool get _valid =>
       _name.text.trim().isNotEmpty &&
       RegExp(r'^\d{4}$').hasMatch(_pin.text);
@@ -46,6 +50,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     await widget.appState.completeOnboarding(
       childName: _name.text.trim(),
       supportLevel: _supportLevel,
+      speechGender: _speechGender,
       locale: _locale,
       parentPin: _pin.text,
     );
@@ -116,6 +121,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         prefixIcon: const Icon(Icons.child_care_outlined),
                       ),
                       onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 20),
+                    SpeechGenderPicker(
+                      value: _speechGender,
+                      onChanged: (value) =>
+                          setState(() => _speechGender = value),
                     ),
                     const SizedBox(height: 20),
                     Text(l10n.supportLevel,

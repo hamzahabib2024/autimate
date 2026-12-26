@@ -6,11 +6,13 @@ import '../data/backend_contracts.dart';
 import '../data/backup/backup_service.dart';
 import '../data/firebase/firebase_bootstrap.dart';
 import '../data/firebase/firestore_child_repository.dart';
+import '../data/firebase/firestore_paths.dart';
 import '../data/firebase/firestore_progress_repository.dart';
 import '../data/firebase/firestore_sync_backend.dart';
 import '../data/local_progress_repository.dart';
 import '../data/local_store.dart';
 import '../data/offline_sync_queue.dart';
+import '../data/synced_progress_repository.dart';
 import '../services/app_services.dart';
 import '../services/connectivity_service.dart';
 import '../services/tts_service.dart';
@@ -26,6 +28,7 @@ import '../../features/communication/data/voice_recording_service.dart';
 import '../../features/communication/domain/phrase_bank.dart';
 import '../../features/sensory_support/data/platform_ambient_sound_service.dart';
 import '../../features/communication/domain/custom_card_repository.dart';
+import '../../features/learning/domain/interest_repository.dart';
 import '../../features/progress/domain/progress_models.dart';
 import '../../features/routines/domain/routine_repository.dart';
 
@@ -94,20 +97,29 @@ final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => ref.watch(firebaseAuthRepositoryProvider) ?? MockAuthRepository(),
 );
 
+final localProgressRepositoryProvider = Provider<ProgressRepository>(
+  (ref) => LocalProgressRepository(store: ref.watch(keyValueStoreProvider)),
+);
+
 /// Progress store.
 ///
-/// Local is the default and remains the source of truth for the child-facing
-/// flows; Firestore takes over only with working credentials. Objective O7
-/// (core features work offline) depends on this defaulting the safe way.
+/// Always written locally first; with Firebase up, a copy also goes to the
+/// caregiver's account. Objective O7 (core features work offline) depends on
+/// the local write never waiting for the network.
 final progressRepositoryProvider = Provider<ProgressRepository>((ref) {
-  if (ref.watch(firebaseReadyProvider)) {
-    return FirestoreProgressRepository(
+  final local = ref.watch(localProgressRepositoryProvider);
+  if (!ref.watch(firebaseReadyProvider)) return local;
+  return SyncedProgressRepository(
+    local: local,
+    remote: FirestoreProgressRepository(
       firestore: ref.watch(firestoreProvider),
       currentUid: ref.watch(currentUidProvider),
       currentChildId: ref.watch(currentChildIdProvider),
-    );
-  }
-  return LocalProgressRepository(store: ref.watch(keyValueStoreProvider));
+    ),
+    queue: ref.watch(offlineSyncQueueProvider),
+    currentUid: ref.watch(currentUidProvider),
+    currentChildId: ref.watch(currentChildIdProvider),
+  );
 });
 
 /// Child profiles. Local until Firebase is up.
@@ -129,12 +141,18 @@ final syncBackendProvider = Provider<FirestoreSyncBackend?>((ref) {
   return FirestoreSyncBackend(
     firestore: ref.watch(firestoreProvider),
     currentUid: ref.watch(currentUidProvider),
+    cloudChildId: FirestorePaths.cloudChildId,
   );
 });
 
 /// Durable offline routine store.
 final routineRepositoryProvider = Provider<RoutineRepository>(
   (ref) => LocalRoutineRepository(store: ref.watch(keyValueStoreProvider)),
+);
+
+/// Durable store for each child's interests, which drive the learning path.
+final interestRepositoryProvider = Provider<InterestRepository>(
+  (ref) => LocalInterestRepository(store: ref.watch(keyValueStoreProvider)),
 );
 
 /// Durable store for caregiver-authored AAC cards.
@@ -217,6 +235,7 @@ final appStateProvider = ChangeNotifierProvider<AppState>((ref) {
     ref.watch(ttsServiceProvider),
     progressRepository: ref.watch(progressRepositoryProvider),
     routineRepository: ref.watch(routineRepositoryProvider),
+    interestRepository: ref.watch(interestRepositoryProvider),
     customCardRepository: ref.watch(customCardRepositoryProvider),
     phraseBankRepository: ref.watch(phraseBankRepositoryProvider),
     ambientSoundService: ref.watch(ambientSoundServiceProvider),

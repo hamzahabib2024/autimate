@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/material.dart';
@@ -7,10 +8,12 @@ import 'package:flutter/material.dart';
 import 'connectivity_service.dart';
 import 'tts_service.dart';
 import '../data/local_store.dart';
+import '../../features/authentication/domain/auth_outcome.dart';
 import '../../features/communication/domain/card_ranker.dart';
 import '../../features/communication/domain/custom_card_repository.dart';
 import '../../features/communication/domain/literacy_support.dart';
 import '../../features/communication/domain/phrase_bank.dart';
+import '../../features/communication/domain/sentence_realiser.dart';
 import '../../features/sensory_support/domain/breathing_pattern.dart';
 import '../../features/communication/domain/symbol_scale.dart';
 import '../../features/ai/domain/ai_contracts.dart';
@@ -26,26 +29,38 @@ class ChildProfile {
     required this.id,
     required this.name,
     required this.supportLevel,
+    this.speechGender,
   });
   final String id;
   final String name;
   final String supportLevel;
 
+  /// How the child refers to themselves in Urdu. Null when not told, in which
+  /// case speech uses the masculine form.
+  final UrduGender? speechGender;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
     'supportLevel': supportLevel,
+    if (speechGender != null) 'speechGender': speechGender!.name,
   };
+
+  static UrduGender? speechGenderFrom(Object? value) =>
+      UrduGender.values.where((gender) => gender.name == value).firstOrNull;
 
   static ChildProfile fromJson(Map<String, dynamic> json) => ChildProfile(
     id: json['id'] as String? ?? '',
     name: json['name'] as String? ?? '',
     supportLevel: json['supportLevel'] as String? ?? 'Beginner',
+    speechGender: speechGenderFrom(json['speechGender']),
   );
 }
 
 abstract interface class AuthRepository {
-  Future<bool> signIn(String email, String password);
+  Future<AuthOutcome> signIn(String email, String password);
+  Future<AuthOutcome> register(String email, String password);
+  Future<AuthOutcome> sendPasswordReset(String email);
   Future<void> signOut();
 
   /// Whether a real credential is required before the app is usable.
@@ -65,8 +80,19 @@ abstract interface class FeatureRepository {
 
 class MockAuthRepository implements AuthRepository {
   @override
-  Future<bool> signIn(String email, String password) async =>
-      email.isNotEmpty && password.isNotEmpty;
+  Future<AuthOutcome> signIn(String email, String password) async =>
+      email.isNotEmpty && password.isNotEmpty
+      ? AuthOutcome.success
+      : AuthOutcome.missingFields;
+
+  @override
+  Future<AuthOutcome> register(String email, String password) =>
+      signIn(email, password);
+
+  /// There is no account to reset without a backend, so say so.
+  @override
+  Future<AuthOutcome> sendPasswordReset(String email) async =>
+      AuthOutcome.unavailable;
 
   @override
   Future<void> signOut() async {}
@@ -180,10 +206,16 @@ class AppState extends ChangeNotifier {
   bool _sensoryMode = false;
   ThemeMode _themeMode = ThemeMode.system;
   bool _signedIn = true;
+  bool _localOnly = false;
   bool _childMode = false;
   bool _onboarded = false;
   bool _offline = false;
-  int _stars = 12;
+
+  /// Stars belong to a child, not to the device, and start at nothing.
+  final Map<String, int> _stars = {};
+
+  int _progressRevision = 0;
+  bool _disposed = false;
 
   /// Lead time in minutes for transition countdown warnings.
   int _leadMinutes = 5;
@@ -210,11 +242,24 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
   bool get signedIn => _signedIn;
+
+  /// The caregiver chose to use the app without an account.
+  bool get localOnly => _localOnly;
   bool get childMode => _childMode;
   bool get onboarded => _onboarded;
   bool get offline => _offline;
   bool get hasParentPin => _parentPinHash != null;
-  int get stars => _stars;
+  int get stars => _stars[selectedChild.id] ?? 0;
+
+  /// Changes whenever recorded progress does, so a screen that stays alive
+  /// in the background knows to read it again.
+  int get progressRevision => _progressRevision;
+
+  void markProgressChanged() {
+    if (_disposed) return;
+    _progressRevision++;
+    notifyListeners();
+  }
 
   /// Transition-warning lead time in minutes (0 disables countdowns).
   int get transitionLeadMinutes => _leadMinutes;
@@ -281,7 +326,7 @@ class AppState extends ChangeNotifier {
       level: level,
       completedSessions: completed,
     );
-    if (due) awardStars(1);
+    if (due) awardStars(1, childId: childId);
     unawaited(persistSettings());
     notifyListeners();
     return due;
@@ -304,11 +349,53 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  ChildProfile addChild({required String name, required String supportLevel}) {
+  /// Unique across every family, not just this device: the id is also the
+  /// child's document id in the shared database.
+  static String _newChildId() {
+    final random = Random.secure();
+    final suffix = [
+      for (var i = 0; i < 16; i++)
+        random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ].join();
+    return 'child-$suffix';
+  }
+
+  /// Takes the profiles agreed with the caregiver's account.
+  Future<void> applyAccountChildren(List<ChildProfile> children) async {
+    if (children.isEmpty) return;
+    _children = List.unmodifiable(children);
+    if (!_children.any((child) => child.id == _selectedChildId)) {
+      _selectedChildId = _children.first.id;
+    }
+    _onboarded = true;
+    await persistSettings();
+    markProgressChanged();
+  }
+
+  /// Puts away the previous caregiver's family when somebody else signs in
+  /// on this device. Setup runs again unless their account has children.
+  Future<void> resetForNewAccount() async {
+    _children = [
+      ChildProfile(id: _newChildId(), name: '-', supportLevel: 'Beginner'),
+    ];
+    _selectedChildId = _children.first.id;
+    _parentPinHash = null;
+    _childMode = false;
+    _onboarded = false;
+    await persistSettings();
+    notifyListeners();
+  }
+
+  ChildProfile addChild({
+    required String name,
+    required String supportLevel,
+    UrduGender? speechGender,
+  }) {
     final child = ChildProfile(
-      id: 'child-${DateTime.now().microsecondsSinceEpoch}',
+      id: _newChildId(),
       name: name,
       supportLevel: supportLevel,
+      speechGender: speechGender,
     );
     _children = [..._children, child];
     _selectedChildId = child.id;
@@ -345,12 +432,18 @@ class AppState extends ChangeNotifier {
     required String id,
     required String name,
     required String supportLevel,
+    UrduGender? speechGender,
   }) {
     if (!_children.any((child) => child.id == id)) return;
     _children = [
       for (final child in _children)
         if (child.id == id)
-          ChildProfile(id: child.id, name: name, supportLevel: supportLevel)
+          ChildProfile(
+            id: child.id,
+            name: name,
+            supportLevel: supportLevel,
+            speechGender: speechGender ?? child.speechGender,
+          )
         else
           child,
     ];
@@ -364,16 +457,18 @@ class AppState extends ChangeNotifier {
     required String supportLevel,
     required Locale locale,
     required String parentPin,
+    UrduGender? speechGender,
   }) async {
     _locale = locale;
     _children = [
       ChildProfile(
-        id: 'demo-child',
+        id: _newChildId(),
         name: childName,
         supportLevel: supportLevel,
+        speechGender: speechGender,
       ),
     ];
-    _selectedChildId = 'demo-child';
+    _selectedChildId = _children.first.id;
     await setParentPin(parentPin);
     _onboarded = true;
     await persistSettings();
@@ -418,6 +513,10 @@ class AppState extends ChangeNotifier {
   Future<void> loadPersistedSettings() async {
     final store = _settings;
     if (store == null) return;
+    if (await store.read(_keyLocalOnly) == 'true') {
+      _localOnly = true;
+      _signedIn = true;
+    }
     final languageCode = await store.read(_keyLanguage);
     if (languageCode == 'ur') {
       _locale = const Locale('ur');
@@ -486,8 +585,24 @@ class AppState extends ChangeNotifier {
         orElse: () => ThemeMode.system,
       );
     }
-    final stars = int.tryParse(await store.read(_keyStars) ?? '');
-    if (stars != null && stars >= 0) _stars = stars;
+    final starsRaw = await store.read(_keyStars);
+    if (starsRaw != null) {
+      try {
+        final decoded = jsonDecode(starsRaw);
+        if (decoded is Map) {
+          _stars
+            ..clear()
+            ..addAll(
+              decoded.map(
+                (childId, value) =>
+                    MapEntry(childId as String, (value as num).toInt()),
+              ),
+            );
+        }
+      } on FormatException {
+        // Unreadable count: start again rather than fail to launch.
+      }
+    }
     final childMode = await store.read(_keyChildMode);
     if (childMode != null) _childMode = childMode == 'true';
     final onboarded = await store.read(_keyOnboarded);
@@ -551,6 +666,12 @@ class AppState extends ChangeNotifier {
         // Corrupt payload: keep the built-in demo profile.
       }
     }
+    if (starsRaw == null) {
+      // The old total cannot be split between children, so whoever was
+      // active keeps it: a child must not find their stars gone.
+      final legacy = int.tryParse(await store.read(_keyLegacyStars) ?? '');
+      if (legacy != null && legacy > 0) _stars[selectedChild.id] = legacy;
+    }
     notifyListeners();
   }
 
@@ -575,9 +696,10 @@ class AppState extends ChangeNotifier {
       _keyAmbientVolume,
       ambientSoundService.volumePreference.toStringAsFixed(3),
     );
-    await store.write(_keyStars, '$_stars');
+    await store.write(_keyStars, jsonEncode(_stars));
     await store.write(_keyChildMode, '$_childMode');
     await store.write(_keyOnboarded, '$_onboarded');
+    await store.write(_keyLocalOnly, '$_localOnly');
     await store.write(_keyLeadMinutes, '$_leadMinutes');
     await store.write(
       _keySupportPrefs,
@@ -614,9 +736,13 @@ class AppState extends ChangeNotifier {
   static const String _keyBreathingPattern = 'autimate.calm.breathing';
   static const String _keyAmbientTrack = 'autimate.sensory.ambientTrack';
   static const String _keyAmbientVolume = 'autimate.sensory.ambientVolume';
-  static const String _keyStars = 'autimate.settings.stars';
+  static const String _keyStars = 'autimate.stars.v2';
+
+  /// One total shared by every child. Read once, then replaced.
+  static const String _keyLegacyStars = 'autimate.settings.stars';
   static const String _keyChildMode = 'autimate.settings.childMode';
   static const String _keyOnboarded = 'autimate.settings.onboarded';
+  static const String _keyLocalOnly = 'autimate.account.localOnly';
   static const String _keyLeadMinutes = 'autimate.routine.leadMinutes';
   static const String _keySupportPrefs = 'autimate.support.v1';
   static const String _keyRewardCounters = 'autimate.reward.v1';
@@ -626,6 +752,7 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     unawaited(_connectivitySubscription?.cancel());
     // Without this the ambient bed keeps playing and its AudioPlayer and
     // fade timer outlive the state that owned them.
@@ -773,14 +900,48 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void awardStars(int amount) {
-    _stars += amount;
+  void awardStars(int amount, {String? childId}) {
+    _stars.update(
+      childId ?? selectedChild.id,
+      (value) => value + amount,
+      ifAbsent: () => amount,
+    );
     unawaited(persistSettings());
     notifyListeners();
   }
 
-  Future<void> recordSession(SessionResult result) =>
-      progressRepository.recordSession(result);
+  Future<void> recordSession(SessionResult result) async {
+    await progressRepository.recordSession(result);
+    markProgressChanged();
+  }
+
+  /// Records a finished activity for the active child, so that it counts in
+  /// the caregiver's progress. Anything a child completes belongs here.
+  Future<void> recordActivity({
+    required String type,
+    required int score,
+    required int total,
+    required DateTime startedAt,
+    SupportLevel? level,
+    int starsAwarded = 0,
+  }) {
+    final childId = selectedChild.id;
+    final now = DateTime.now();
+    final played = level ?? effectiveSupportFor(childId);
+    return recordSession(
+      SessionResult(
+        childId: childId,
+        activityType: type,
+        score: score,
+        total: total,
+        levelPlayed: played,
+        levelAfter: played,
+        duration: now.difference(startedAt),
+        completedAt: now,
+        starsAwarded: starsAwarded,
+      ),
+    );
+  }
 
   // --- Custom AAC cards ---------------------------------------------------
 
@@ -828,11 +989,25 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Uses the app on this device only. Remembered, so a child is not met by
+  /// a sign-in form on the next launch.
+  void continueWithoutAccount() {
+    _localOnly = true;
+    _signedIn = true;
+    unawaited(persistSettings());
+    notifyListeners();
+  }
+
   Future<void> signOut() async {
     await authRepository.signOut();
-    // Only meaningful where a credential is actually required; with no
-    // backend this would lock the child out of an app that has no way back.
-    _signedIn = !authRepository.requiresSignIn;
+    // An explicit sign-out always ends the session, even when no backend
+    // credential is required. Deriving this from `requiresSignIn` made the
+    // settings row a no-op in offline builds, so the app never left the
+    // caregiver area. Signing back in still works there via the mock
+    // repository, so this cannot strand anyone.
+    _signedIn = false;
+    _localOnly = false;
+    unawaited(persistSettings());
     notifyListeners();
   }
 }

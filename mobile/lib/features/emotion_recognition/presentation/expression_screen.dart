@@ -66,6 +66,7 @@ class _ExpressionPracticeScreenState
   bool _eyesClosed = false;
   double _headTiltDeg = 0;
   bool _cameraPausedByLifecycle = false;
+  DateTime _startedAt = DateTime.now();
 
   @override
   void initState() {
@@ -256,6 +257,7 @@ class _ExpressionPracticeScreenState
     setState(() {
       _phase = ExpressionPhase.practicing;
       _engine.restart();
+      _startedAt = DateTime.now();
       _smoothedSmile = 0;
       _holding = false;
       _faceDetected = true;
@@ -308,7 +310,17 @@ class _ExpressionPracticeScreenState
       _headTiltDeg = feedback.headTiltedDeg;
     });
     if (feedback.starAwarded) widget.appState.awardStars(1);
-    if (feedback.sessionComplete) {
+    // Readings can still arrive after the last smile; count it once.
+    if (feedback.sessionComplete && _phase != ExpressionPhase.complete) {
+      unawaited(
+        widget.appState.recordActivity(
+          type: 'expression',
+          score: feedback.starsEarned,
+          total: _engine.config.repsTarget,
+          startedAt: _startedAt,
+          starsAwarded: feedback.starsEarned,
+        ),
+      );
       unawaited(_subscription?.cancel());
       unawaited(_service.stop());
       setState(() => _phase = ExpressionPhase.complete);
