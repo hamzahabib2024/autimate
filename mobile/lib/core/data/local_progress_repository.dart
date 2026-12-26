@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'local_store.dart';
@@ -24,8 +25,7 @@ class LocalProgressRepository implements ProgressRepository {
 
   @override
   Future<void> recordSession(SessionResult result) async {
-    final records = await _readList(_sessionsKey);
-    records.add({
+    await _append(_sessionsKey, {
       'childId': result.childId,
       'activityType': result.activityType,
       'score': result.score,
@@ -37,30 +37,25 @@ class LocalProgressRepository implements ProgressRepository {
       'starsAwarded': result.starsAwarded,
       'recordedAt': _clock().toIso8601String(),
     });
-    await _writeList(_sessionsKey, records);
   }
 
   @override
   Future<void> recordCardUsage(CardUsageEvent event) async {
-    final records = await _readList(_usageKey);
-    records.add({
+    await _append(_usageKey, {
       'cardId': event.cardId,
       'usedAt': event.usedAt.toIso8601String(),
     });
-    await _writeList(_usageKey, records);
   }
 
   @override
   Future<void> recordObservation(ObservationNote note) async {
-    final records = await _readList(_observationsKey);
-    records.add({
+    await _append(_observationsKey, {
       'childId': note.childId,
       'note': note.note,
       'authorRole': note.authorRole,
       'createdAt': note.createdAt.toIso8601String(),
       'tag': note.tag,
     });
-    await _writeList(_observationsKey, records);
   }
 
   @override
@@ -94,6 +89,27 @@ class LocalProgressRepository implements ProgressRepository {
           .toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
     );
+  }
+
+  /// The write in progress, or null when nothing is being saved.
+  Future<void>? _lastWrite;
+
+  /// Adds one record. Writes take turns: each one reads the whole list and
+  /// saves it back, so two at once would each drop the other's record.
+  Future<void> _append(String key, Map<String, dynamic> record) async {
+    final previous = _lastWrite;
+    final done = Completer<void>();
+    _lastWrite = done.future;
+    try {
+      if (previous != null) await previous;
+      final records = await _readList(key);
+      records.add(record);
+      await _writeList(key, records);
+    } finally {
+      // Released even after a failure, so it cannot block the next write.
+      if (identical(_lastWrite, done.future)) _lastWrite = null;
+      done.complete();
+    }
   }
 
   Future<List<Map<String, dynamic>>> _readList(String key) async {

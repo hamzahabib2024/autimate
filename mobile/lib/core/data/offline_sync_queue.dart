@@ -62,6 +62,7 @@ class OfflineSyncQueue {
   final KeyValueStore _store;
   final List<PendingWrite> _cache = [];
   bool _loaded = false;
+  Future<void>? _loading;
 
   Future<void> enqueue(PendingWrite write) async {
     await _ensureLoaded();
@@ -112,8 +113,14 @@ class OfflineSyncQueue {
   int _byRecordedTime(PendingWrite a, PendingWrite b) =>
       a.recordedAt.compareTo(b.recordedAt);
 
+  /// Loads once, even when several writes arrive before it finishes.
   Future<void> _ensureLoaded() async {
     if (_loaded) return;
+    await (_loading ??= _load());
+    _loaded = true;
+  }
+
+  Future<void> _load() async {
     final raw = await _store.read(_queueKey);
     if (raw != null && raw.isNotEmpty) {
       try {
@@ -130,7 +137,6 @@ class OfflineSyncQueue {
         await _store.remove(_queueKey);
       }
     }
-    _loaded = true;
   }
 
   Future<void> _persist() =>
