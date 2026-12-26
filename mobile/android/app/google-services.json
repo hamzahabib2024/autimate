@@ -1,14 +1,13 @@
 {
   "project_info": {
-    "project_number": "394246049460",
-    "firebase_url": "https://auth-eb2cf-default-rtdb.firebaseio.com",
-    "project_id": "auth-eb2cf",
-    "storage_bucket": "auth-eb2cf.firebasestorage.app"
+    "project_number": "980144421204",
+    "project_id": "autimate-app-2026",
+    "storage_bucket": "autimate-app-2026.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:394246049460:android:51b455353039e7405a11e1",
+        "mobilesdk_app_id": "1:980144421204:android:1871ed08935800f7cb70c1",
         "android_client_info": {
           "package_name": "com.autimate.autimate"
         }
@@ -16,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyDHuwHlOUvBop67VngaltNBjxXxbdRpMQg"
+          "current_key": "AIzaSyDm4x1dsZy6EZlHfRD-ujCl73QMxFQKY_A"
         }
       ],
       "services": {

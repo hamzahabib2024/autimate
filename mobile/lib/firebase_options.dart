@@ -47,31 +47,28 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyDHuwHlOUvBop67VngaltNBjxXxbdRpMQg',
-    appId: '1:394246049460:android:51b455353039e7405a11e1',
-    messagingSenderId: '394246049460',
-    projectId: 'auth-eb2cf',
-    databaseURL: 'https://auth-eb2cf-default-rtdb.firebaseio.com',
-    storageBucket: 'auth-eb2cf.firebasestorage.app',
+    apiKey: 'AIzaSyDm4x1dsZy6EZlHfRD-ujCl73QMxFQKY_A',
+    appId: '1:980144421204:android:1871ed08935800f7cb70c1',
+    messagingSenderId: '980144421204',
+    projectId: 'autimate-app-2026',
+    storageBucket: 'autimate-app-2026.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyC8KNpwKHcFpthV9UvBWNtVsmNesxJNEgI',
-    appId: '1:394246049460:ios:1d33aeb68bcd0d5e5a11e1',
-    messagingSenderId: '394246049460',
-    projectId: 'auth-eb2cf',
-    databaseURL: 'https://auth-eb2cf-default-rtdb.firebaseio.com',
-    storageBucket: 'auth-eb2cf.firebasestorage.app',
+    apiKey: 'AIzaSyAEQqJ2vCS2G4PnfNGzZUNsAG5v92RWh4I',
+    appId: '1:980144421204:ios:1765d896043f0a7acb70c1',
+    messagingSenderId: '980144421204',
+    projectId: 'autimate-app-2026',
+    storageBucket: 'autimate-app-2026.firebasestorage.app',
     iosBundleId: 'com.autimate.autimate',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'AIzaSyBs9Lcgg3qp_tBSRHHtJutTNUebQQMfDEg',
-    appId: '1:394246049460:web:09d05c76261baa2d5a11e1',
-    messagingSenderId: '394246049460',
-    projectId: 'auth-eb2cf',
-    authDomain: 'auth-eb2cf.firebaseapp.com',
-    databaseURL: 'https://auth-eb2cf-default-rtdb.firebaseio.com',
-    storageBucket: 'auth-eb2cf.firebasestorage.app',
+    apiKey: 'AIzaSyA8BodeUT6NyU28AiE-ySgZtPfHhFz85OQ',
+    appId: '1:980144421204:web:6e32dcefc84497e9cb70c1',
+    messagingSenderId: '980144421204',
+    projectId: 'autimate-app-2026',
+    authDomain: 'autimate-app-2026.firebaseapp.com',
+    storageBucket: 'autimate-app-2026.firebasestorage.app',
   );
 }

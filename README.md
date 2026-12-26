@@ -65,7 +65,7 @@ flutter analyze   # No issues found!
 flutter test      # All tests passed! (504)
 ```
 
-Cloud sync is optional and already coded — see [FIREBASE-SETUP.md](FIREBASE-SETUP.md).
+Caregiver accounts and cloud sync are live and optional for the user — see [FIREBASE-SETUP.md](FIREBASE-SETUP.md).
 
 ## Evidence
 

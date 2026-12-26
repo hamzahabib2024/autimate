@@ -3,17 +3,17 @@
 <plist version="1.0">
 <dict>
 	<key>API_KEY</key>
-	<string>AIzaSyC8KNpwKHcFpthV9UvBWNtVsmNesxJNEgI</string>
+	<string>AIzaSyAEQqJ2vCS2G4PnfNGzZUNsAG5v92RWh4I</string>
 	<key>GCM_SENDER_ID</key>
-	<string>394246049460</string>
+	<string>980144421204</string>
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
 	<string>com.autimate.autimate</string>
 	<key>PROJECT_ID</key>
-	<string>auth-eb2cf</string>
+	<string>autimate-app-2026</string>
 	<key>STORAGE_BUCKET</key>
-	<string>auth-eb2cf.firebasestorage.app</string>
+	<string>autimate-app-2026.firebasestorage.app</string>
 	<key>IS_ADS_ENABLED</key>
 	<false></false>
 	<key>IS_ANALYTICS_ENABLED</key>
@@ -25,8 +25,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:394246049460:ios:1d33aeb68bcd0d5e5a11e1</string>
-	<key>DATABASE_URL</key>
-	<string>https://auth-eb2cf-default-rtdb.firebaseio.com</string>
+	<string>1:980144421204:ios:1765d896043f0a7acb70c1</string>
 </dict>
 </plist>

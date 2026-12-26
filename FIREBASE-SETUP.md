@@ -1,20 +1,14 @@
 # Firebase Setup
 
-**Status: credentials are in place.** Project `auth-eb2cf` has been
-configured with the FlutterFire CLI, which generated
-`mobile/lib/firebase_options.dart`, `mobile/android/app/google-services.json`
-and `mobile/ios/Runner/GoogleService-Info.plist`. The app reads those
-automatically — there is nothing left to paste.
+**Status: live.** The app uses project `autimate-app-2026`. Email/password
+sign-in is on, the Firestore database exists in `asia-south1` (Mumbai), and
+`firestore.rules` is deployed. A plain `flutter run` or `flutter build` uses
+it; nothing has to be pasted.
 
-**Two things still have to happen in the Firebase console, and until they do
-the app will run but not sync:**
+The earlier project, `auth-eb2cf`, is no longer used. It had no database, and
+accounts created there do not carry over.
 
-1. **Deploy the security rules** (Step 5). Until then every read and write
-   is refused, and an undeployed default may leave the database open.
-2. **Enable the Email/Password sign-in provider.** Without it every
-   caregiver sign-in fails.
-
-Both are console actions, not code. The rest of this page is reference.
+After changing `firestore.rules`, test and deploy it (Step 5).
 
 ---
 
@@ -23,19 +17,22 @@ Both are console actions, not code. The rest of this page is reference.
 | Piece | Where | State |
 |---|---|---|
 | Firebase initialisation | `core/data/firebase/firebase_bootstrap.dart` | Built. Prefers the generated `firebase_options.dart`, falls back to `--dart-define`. Never throws. |
-| Caregiver auth | `features/authentication/data/firebase_auth_repository.dart` | Built. Email/password, auto-registers a new caregiver on first sign-in, and handles email-enumeration protection. |
-| Progress store | `core/data/firebase/firestore_progress_repository.dart` | Built. Sessions, card usage, observations. Append-only. |
+| Caregiver auth | `features/authentication/data/firebase_auth_repository.dart` | Built. Email/password sign-in, account creation and password reset. A failed sign-in never creates an account. |
+| Progress store | `core/data/synced_progress_repository.dart` | Built. Saves on the device first, then queues a copy for Firestore. |
 | Child profiles | `core/data/firebase/firestore_child_repository.dart` | Built, including teacher/therapist assignment. |
 | Offline sync | `core/data/firebase/firestore_sync_backend.dart` | Built. Drains `OfflineSyncQueue` on reconnect, idempotent on replay. |
 | Document layout | `core/data/firebase/firestore_paths.dart` | Built. Mirrors the rules exactly. |
-| Security rules | `firestore.rules` | Authored. Ready to deploy. |
+| Child profile sync | `core/data/account_sync.dart` | Built. Uploads profiles before progress, and keeps families apart on a shared device. |
+| Security rules | `firestore.rules` | Deployed. Tested in `tools/firestore_rules_test`. |
 | Tests | `test/firebase_backend_test.dart` | 28 tests, in-memory Firestore, no live project needed. |
 
-The app currently runs **fully offline against local repositories**. It
-keeps doing that if you never touch any of this — which is the point of the
-gate described below.
+Core features still work **fully offline**: progress is saved on the device
+first and copied to the account when there is a connection.
 
 ---
+
+> Steps 1 to 3 are done for this project. They are kept for pointing the app
+> at a different one.
 
 ## Step 1 — Create the project
 
@@ -50,7 +47,7 @@ gate described below.
 
 **Project settings → Your apps → Add app → Android.**
 
-- Android package name: `com.example.autimate`
+- Android package name: `com.autimate.autimate`
   (confirm against `mobile/android/app/build.gradle.kts` → `applicationId`).
 - Nickname and SHA-1 can be skipped for now. SHA-1 is only needed for Google
   Sign-In, which this project does not use.
@@ -107,13 +104,15 @@ repository root lists the names with empty values as a reference.
 ## Step 5 — Deploy the rules
 
 Run from the **repository root**, where `firebase.json` and `.firebaserc`
-point at `firestore.rules` and project `auth-eb2cf`:
+point at `firestore.rules` and project `autimate-app-2026`:
 
 ```bash
 npm install -g firebase-tools
 firebase login
 firebase deploy --only firestore:rules
 ```
+
+`firebase deploy --only auth` does the same for the sign-in provider.
 
 Note `mobile/firebase.json` is a different file, written by the FlutterFire
 CLI to record app ids. It has no rules section and cannot deploy them, which
@@ -155,12 +154,13 @@ You can force local-only even with credentials present by passing
 `--dart-define=AUTIMATE_ENVIRONMENT=mock`. Useful for a demo on a flaky
 network.
 
-### Sign-in is now required when Firebase is up
+### Sign-in is offered, not forced
 
-With a backend attached, the caregiver's uid is the ownership key every
-Firestore rule checks, so the app shows the sign-in screen until they
-authenticate. With no backend it does not, and the app opens straight into
-the child experience — objective O7 depends on that staying true.
+With a backend attached the app shows the sign-in screen until a caregiver
+signs in or picks **Continue without an account**. That choice is remembered,
+so a child is never locked out by a missing connection. Progress made that way
+stays on the device and is uploaded if the caregiver signs in later. With no
+backend (`AUTIMATE_ENVIRONMENT=mock`) the screen is skipped.
 
 Firebase persists the session across launches, so a returning caregiver is
 not asked again.
@@ -212,12 +212,9 @@ await FirebaseFirestore.instance.useFirestoreEmulator('localhost', 8080);
 await FirebaseAuth.instance.useAuthEmulator('localhost', 9099);
 ```
 
-Worth doing to test the rules themselves, which the in-memory tests
-deliberately cannot cover — `fake_cloud_firestore` does not evaluate
-security rules, so **the 28 passing adapter tests prove the Dart side is
-correct and say nothing about whether the rules are.** Rules unit tests
-against the emulator are the remaining gap, and they are the thing most
-worth writing next.
+`fake_cloud_firestore` does not evaluate security rules, so the Dart tests say
+nothing about them. The rules have their own emulator tests: see
+`tools/firestore_rules_test/README.md`, and run them before every deploy.
 
 ---
 
@@ -233,7 +230,7 @@ plainly rather than leaving as a worry:
   they ship inside every APK. There is no service-account key or private key
   in any of them.
 - **What actually protects the data is the security rules**, which is why
-  deploying them is step one at the top of this page and not an afterthought.
+  they are tested and deployed separately (Step 5).
   An unauthenticated request with a valid API key still gets nothing.
 - **The trade-off accepted:** with the Google Services Gradle plugin applied,
   an Android build *fails* if `google-services.json` is missing. Committing it
