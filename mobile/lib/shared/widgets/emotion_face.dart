@@ -276,7 +276,9 @@ class FacePainter extends CustomPainter {
       final centre = Offset(c.dx + side * r * 0.36, browY);
       canvas.save();
       canvas.translate(centre.dx, centre.dy);
-      canvas.rotate(side * expression.browAngle);
+      // Negated: a clockwise turn lifts the inner end of the right brow, and
+      // a positive angle is documented as pulling the inner ends down.
+      canvas.rotate(-side * expression.browAngle);
       canvas.drawLine(
         Offset(-r * 0.20, 0),
         Offset(r * 0.20, 0),
