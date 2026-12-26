@@ -74,11 +74,12 @@ class CustomCard {
   /// Projects into the shared [AacCard] shape so custom cards flow through
   /// the grid, the sentence strip, the realiser, and the frequent-cards
   /// ranking with no special-casing anywhere downstream.
+  ///
+  /// The icon is always a constant to keep Flutter's release tree shaker
+  /// happy; [iconCodePoint] is retained only for data compatibility.
   AacCard toAacCard() => AacCard(
     category: category,
-    icon: iconCodePoint == null
-        ? Icons.photo_outlined
-        : IconData(iconCodePoint!, fontFamily: 'MaterialIcons'),
+    icon: Icons.photo_outlined,
     grammar: CardGrammar(
       id: id,
       labelEn: labelEn,

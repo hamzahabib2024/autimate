@@ -29,12 +29,20 @@ class AacCard {
   final AacCategory? category;
 
   String get id => grammar.id;
+
+  /// This card worded for whoever is speaking.
+  AacCard forSpeaker(UrduGender gender) => AacCard(
+    grammar: grammar.forSpeaker(gender),
+    icon: icon,
+    category: category,
+  );
 }
 
 AacCard _card({
   required String id,
   required String en,
   required String ur,
+  String urF = '',
   required IconData icon,
   AacCategory? category,
   PartOfSpeech pos = PartOfSpeech.noun,
@@ -53,6 +61,7 @@ AacCard _card({
       id: id,
       labelEn: en,
       labelUr: ur,
+      labelUrFeminine: urF,
       pos: pos,
       isCountable: countable,
       startsWithVowelSound: vowel,
@@ -71,6 +80,7 @@ final List<AacCard> aacDeck = [
     id: 'i_want',
     en: 'I want',
     ur: 'چاہتا ہوں',
+    urF: 'چاہتی ہوں',
     icon: Icons.touch_app,
     pos: PartOfSpeech.carrier,
     countable: false,
@@ -82,6 +92,7 @@ final List<AacCard> aacDeck = [
     id: 'i_feel',
     en: 'I feel',
     ur: 'محسوس کرتا ہوں',
+    urF: 'محسوس کرتی ہوں',
     icon: Icons.psychology_alt_outlined,
     pos: PartOfSpeech.carrier,
     countable: false,

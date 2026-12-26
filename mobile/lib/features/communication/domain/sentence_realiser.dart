@@ -16,6 +16,7 @@ class CardGrammar {
     this.urduSubject = '',
     this.urduVerbMasculine = '',
     this.urduVerbFeminine = '',
+    this.labelUrFeminine = '',
     this.noArticle = false,
   });
 
@@ -29,6 +30,27 @@ class CardGrammar {
   final String urduSubject;
   final String urduVerbMasculine;
   final String urduVerbFeminine;
+
+  /// The Urdu label as a girl says it, where it differs from [labelUr].
+  final String labelUrFeminine;
+
+  /// This card worded for whoever is speaking.
+  CardGrammar forSpeaker(UrduGender gender) {
+    if (gender == UrduGender.masculine || labelUrFeminine.isEmpty) return this;
+    return CardGrammar(
+      id: id,
+      labelEn: labelEn,
+      labelUr: labelUrFeminine,
+      pos: pos,
+      isCountable: isCountable,
+      startsWithVowelSound: startsWithVowelSound,
+      urduGender: urduGender,
+      urduSubject: urduSubject,
+      urduVerbMasculine: urduVerbMasculine,
+      urduVerbFeminine: urduVerbFeminine,
+      noArticle: noArticle,
+    );
+  }
 
   /// Names of people and places take no article in English.
   final bool noArticle;
