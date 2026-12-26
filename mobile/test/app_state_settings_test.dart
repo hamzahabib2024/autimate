@@ -31,13 +31,13 @@ void main() {
 
     expect(restored.locale, const Locale('ur'));
     expect(restored.sensoryMode, isTrue);
-    expect(restored.stars, 17);
+    expect(restored.stars, 5);
   });
 
   test('defaults apply when nothing was persisted', () async {
     await appState.loadPersistedSettings();
     expect(appState.locale, const Locale('en'));
     expect(appState.sensoryMode, isFalse);
-    expect(appState.stars, 12);
+    expect(appState.stars, 0);
   });
 }

@@ -7,6 +7,7 @@ import 'package:autimate/core/data/firebase/firebase_bootstrap.dart';
 import 'package:autimate/core/data/firebase/firestore_paths.dart';
 import 'package:autimate/core/data/firebase/firestore_progress_repository.dart';
 import 'package:autimate/core/services/app_services.dart';
+import 'package:autimate/features/authentication/domain/auth_outcome.dart';
 import 'package:autimate/features/emotion_recognition/domain/emotion_activity_engine.dart';
 
 /// A repository that demands a credential, standing in for Firebase Auth
@@ -15,10 +16,18 @@ class _GatedAuthRepository implements AuthRepository {
   bool signedIn = false;
 
   @override
-  Future<bool> signIn(String email, String password) async {
+  Future<AuthOutcome> signIn(String email, String password) async {
     signedIn = password == 'correct';
-    return signedIn;
+    return signedIn ? AuthOutcome.success : AuthOutcome.wrongCredentials;
   }
+
+  @override
+  Future<AuthOutcome> register(String email, String password) =>
+      signIn(email, password);
+
+  @override
+  Future<AuthOutcome> sendPasswordReset(String email) async =>
+      AuthOutcome.success;
 
   @override
   Future<void> signOut() async => signedIn = false;
@@ -57,6 +66,12 @@ void main() {
       );
     });
 
+    test('a plain build uses Firebase rather than the mock', () {
+      // The regression this guards: the default was `mock`, so every normal
+      // build ran without a backend and accepted any password.
+      expect(AppConfig.fromEnvironment().environment, 'production');
+    });
+
     test('dart-define credentials are recognised', () {
       // The regression this guards: for a while only this route was read,
       // so a project that ran the FlutterFire CLI and generated
@@ -85,10 +100,10 @@ void main() {
 
       // The bug this covers: a correct password used to leave the caregiver
       // on the form forever, because nothing flipped the flag.
-      expect(await auth.signIn('a@b.c', 'wrong'), isFalse);
+      expect((await auth.signIn('a@b.c', 'wrong')).ok, isFalse);
       expect(state.signedIn, isFalse);
 
-      expect(await auth.signIn('a@b.c', 'correct'), isTrue);
+      expect((await auth.signIn('a@b.c', 'correct')).ok, isTrue);
       state.markSignedIn();
       expect(state.signedIn, isTrue);
     });
@@ -100,11 +115,13 @@ void main() {
       await state.signOut();
       expect(state.signedIn, isFalse);
 
-      // But signing out with no backend must never strand a child behind a
-      // wall the app has no way past.
+      // An explicit sign-out is honoured even when no backend credential is
+      // required; otherwise the settings row did nothing in offline builds.
+      // The mock repository still accepts any non-empty credentials, so
+      // this cannot strand anyone.
       final local = _state(MockAuthRepository());
       await local.signOut();
-      expect(local.signedIn, isTrue);
+      expect(local.signedIn, isFalse);
     });
   });
 

@@ -192,6 +192,10 @@ void main() {
 
       expect(find.text('Session complete'), findsOneWidget);
       expect(appState.stars, starsBefore + 1);
+      final sessions = await appState.progressRepository.getSessions(
+        appState.selectedChild.id,
+      );
+      expect(sessions.map((s) => s.result.activityType).toSet(), {'learning'});
     });
 
     testWidgets('edit action passes through the gate into the editor',

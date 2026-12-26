@@ -117,6 +117,10 @@ void main() {
 
     expect(find.text('Great smiling! 1 stars earned'), findsOneWidget);
     expect(state.stars, starsBefore + 1);
+    final sessions = await state.progressRepository.getSessions(
+      state.selectedChild.id,
+    );
+    expect(sessions.single.result.activityType, 'expression');
   });
 
   testWidgets('a preview-capable service replaces the icon placeholder', (
