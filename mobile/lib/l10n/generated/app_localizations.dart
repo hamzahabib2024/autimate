@@ -1292,6 +1292,120 @@ abstract class AppLocalizations {
   /// **'Enter an email and password to continue.'**
   String get authErrorRequired;
 
+  /// No description provided for @authForgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get authForgotPassword;
+
+  /// No description provided for @authHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'I already have an account'**
+  String get authHaveAccount;
+
+  /// No description provided for @authContinueWithout.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue without an account'**
+  String get authContinueWithout;
+
+  /// No description provided for @authResetSent.
+  ///
+  /// In en, this message translates to:
+  /// **'If this email has an account, a reset link is on its way. Check your spam folder too.'**
+  String get authResetSent;
+
+  /// No description provided for @authErrorInvalidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'That email address does not look right.'**
+  String get authErrorInvalidEmail;
+
+  /// No description provided for @authErrorWrongCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'The email or password is not correct. If you are new, create an account.'**
+  String get authErrorWrongCredentials;
+
+  /// No description provided for @authErrorEmailInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'This email already has an account. Sign in instead.'**
+  String get authErrorEmailInUse;
+
+  /// No description provided for @authErrorWeakPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a longer password, with at least 6 characters.'**
+  String get authErrorWeakPassword;
+
+  /// No description provided for @authErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection. Check it and try again.'**
+  String get authErrorNetwork;
+
+  /// No description provided for @authErrorTooManyAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a few minutes and try again.'**
+  String get authErrorTooManyAttempts;
+
+  /// No description provided for @authErrorUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again later.'**
+  String get authErrorUnavailable;
+
+  /// No description provided for @speechGenderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Is your child a girl or a boy? This makes Urdu speech correct.'**
+  String get speechGenderTitle;
+
+  /// No description provided for @speechGenderGirl.
+  ///
+  /// In en, this message translates to:
+  /// **'Girl'**
+  String get speechGenderGirl;
+
+  /// No description provided for @speechGenderBoy.
+  ///
+  /// In en, this message translates to:
+  /// **'Boy'**
+  String get speechGenderBoy;
+
+  /// No description provided for @activityTypeEmotion.
+  ///
+  /// In en, this message translates to:
+  /// **'emotion'**
+  String get activityTypeEmotion;
+
+  /// No description provided for @activityTypeStory.
+  ///
+  /// In en, this message translates to:
+  /// **'story'**
+  String get activityTypeStory;
+
+  /// No description provided for @activityTypeConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'conversation'**
+  String get activityTypeConversation;
+
+  /// No description provided for @activityTypeLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'learning'**
+  String get activityTypeLearning;
+
+  /// No description provided for @activityTypeExpression.
+  ///
+  /// In en, this message translates to:
+  /// **'smile practice'**
+  String get activityTypeExpression;
+
   /// No description provided for @gamificationComingMessage.
   ///
   /// In en, this message translates to:

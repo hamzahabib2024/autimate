@@ -678,6 +678,71 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authErrorRequired => 'Enter an email and password to continue.';
 
   @override
+  String get authForgotPassword => 'Forgot password?';
+
+  @override
+  String get authHaveAccount => 'I already have an account';
+
+  @override
+  String get authContinueWithout => 'Continue without an account';
+
+  @override
+  String get authResetSent =>
+      'If this email has an account, a reset link is on its way. Check your spam folder too.';
+
+  @override
+  String get authErrorInvalidEmail => 'That email address does not look right.';
+
+  @override
+  String get authErrorWrongCredentials =>
+      'The email or password is not correct. If you are new, create an account.';
+
+  @override
+  String get authErrorEmailInUse =>
+      'This email already has an account. Sign in instead.';
+
+  @override
+  String get authErrorWeakPassword =>
+      'Choose a longer password, with at least 6 characters.';
+
+  @override
+  String get authErrorNetwork =>
+      'No internet connection. Check it and try again.';
+
+  @override
+  String get authErrorTooManyAttempts =>
+      'Too many attempts. Wait a few minutes and try again.';
+
+  @override
+  String get authErrorUnavailable =>
+      'Something went wrong. Please try again later.';
+
+  @override
+  String get speechGenderTitle =>
+      'Is your child a girl or a boy? This makes Urdu speech correct.';
+
+  @override
+  String get speechGenderGirl => 'Girl';
+
+  @override
+  String get speechGenderBoy => 'Boy';
+
+  @override
+  String get activityTypeEmotion => 'emotion';
+
+  @override
+  String get activityTypeStory => 'story';
+
+  @override
+  String get activityTypeConversation => 'conversation';
+
+  @override
+  String get activityTypeLearning => 'learning';
+
+  @override
+  String get activityTypeExpression => 'smile practice';
+
+  @override
   String get gamificationComingMessage =>
       'Badges, streaks, and progress rings will connect to completed activities.';
 

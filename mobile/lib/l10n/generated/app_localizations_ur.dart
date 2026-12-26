@@ -672,6 +672,70 @@ class AppLocalizationsUr extends AppLocalizations {
       'جاری رکھنے کے لیے ای میل اور پاس ورڈ درج کریں۔';
 
   @override
+  String get authForgotPassword => 'پاس ورڈ بھول گئے؟';
+
+  @override
+  String get authHaveAccount => 'میرا اکاؤنٹ پہلے سے موجود ہے';
+
+  @override
+  String get authContinueWithout => 'اکاؤنٹ کے بغیر جاری رکھیں';
+
+  @override
+  String get authResetSent =>
+      'اگر اس ای میل کا اکاؤنٹ موجود ہے تو پاس ورڈ بدلنے کا لنک بھیج دیا گیا ہے۔ اسپیم فولڈر بھی دیکھیں۔';
+
+  @override
+  String get authErrorInvalidEmail => 'یہ ای میل پتہ درست نہیں لگتا۔';
+
+  @override
+  String get authErrorWrongCredentials =>
+      'ای میل یا پاس ورڈ درست نہیں۔ اگر آپ نئے ہیں تو اکاؤنٹ بنائیں۔';
+
+  @override
+  String get authErrorEmailInUse =>
+      'اس ای میل کا اکاؤنٹ پہلے سے موجود ہے۔ سائن ان کریں۔';
+
+  @override
+  String get authErrorWeakPassword => 'لمبا پاس ورڈ چنیں، کم از کم 6 حروف کا۔';
+
+  @override
+  String get authErrorNetwork =>
+      'انٹرنیٹ دستیاب نہیں۔ کنکشن دیکھ کر دوبارہ کوشش کریں۔';
+
+  @override
+  String get authErrorTooManyAttempts =>
+      'بہت زیادہ کوششیں ہو چکی ہیں۔ چند منٹ بعد دوبارہ کوشش کریں۔';
+
+  @override
+  String get authErrorUnavailable =>
+      'کچھ غلط ہو گیا۔ براہ کرم بعد میں دوبارہ کوشش کریں۔';
+
+  @override
+  String get speechGenderTitle =>
+      'آپ کا بچہ لڑکی ہے یا لڑکا؟ اس سے اردو جملے درست بولے جاتے ہیں۔';
+
+  @override
+  String get speechGenderGirl => 'لڑکی';
+
+  @override
+  String get speechGenderBoy => 'لڑکا';
+
+  @override
+  String get activityTypeEmotion => 'جذبات کی';
+
+  @override
+  String get activityTypeStory => 'کہانی کی';
+
+  @override
+  String get activityTypeConversation => 'گفتگو کی';
+
+  @override
+  String get activityTypeLearning => 'سیکھنے کی';
+
+  @override
+  String get activityTypeExpression => 'مسکراہٹ کی';
+
+  @override
   String get gamificationComingMessage =>
       'بیجز، اسٹریک اور پیش رفت کے رنگ مکمل شدہ سرگرمیوں سے جڑیں گے۔';
 
