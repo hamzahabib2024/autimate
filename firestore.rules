@@ -41,7 +41,12 @@ service cloud.firestore {
 
     // Child profiles: readable and writable only by their listed caregivers.
     match /children/{childId} {
-      allow read: if isCaregiverOf(childId);
+      // Reads test `resource` directly instead of isCaregiverOf(): the app
+      // lists children with an array-contains query, and a rule that has to
+      // get() a document by a wildcard id cannot be proven for a query, so
+      // Firestore would refuse the whole list.
+      allow read: if signedIn()
+        && request.auth.uid in resource.data.caregiverIds;
       allow create: if signedIn() && keepsSelfAsCaregiver();
       allow update: if isCaregiverOf(childId) && keepsSelfAsCaregiver();
       allow delete: if isCaregiverOf(childId);
