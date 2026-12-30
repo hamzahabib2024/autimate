@@ -4,7 +4,7 @@
 
 **An offline-first, bilingual communication and learning companion for autistic children.**
 
-A complete, runnable Flutter app — not a prototype.
+**🏆 Special Award for Women Empowerment, Alibaba Cloud AI Hackathon Pakistan 2026**
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.35.7-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![Tests](https://img.shields.io/badge/tests-504%20passing-2ea44f)](#evidence)
@@ -14,6 +14,10 @@ A complete, runnable Flutter app — not a prototype.
 [![Offline](https://img.shields.io/badge/works-fully%20offline-orange)](#why-it-stands-out)
 
 </div>
+
+![The six emotion faces AutiMate draws in code: happy, sad, angry, scared, surprised and neutral](docs/screenshots/emotion-faces.png)
+
+*The six emotions a child practises with. Each face is drawn in code, so its intensity can change.*
 
 ---
 
@@ -49,6 +53,14 @@ AutiMate closes all three gaps, and every child-facing feature runs on a phone i
 - **Explainable by design.** Every adaptive behaviour is a transparent rule a caregiver can be shown, behind an interface a trained model could implement tomorrow. No weights nobody on the team can inspect.
 - **Accessibility enforced by tests.** WCAG 2.1 contrast is a unit test asserting 4.5:1 — including after sensory mode strips 40% of saturation. Nothing flashes above 3 Hz. Motion honours the OS "remove animations" setting. 16 goldens lock the rendered output.
 - **Privacy is structural.** Camera frames never leave the device. Photos stay app-private. The home-screen widget carries labels only. Emotion intensity is deliberately never aggregated — that artefact turns an aid into a surveillance record.
+
+## Hardest problem I solved
+
+A child taps three pictures. Reading the labels aloud one after another gives a broken sentence, and Urdu makes it harder because the verb changes with the gender of the speaker.
+
+I built a small grammar engine. Every card knows what kind of word it is, its Urdu gender and whether it can be counted. From that, the app says "I want an apple" or "I want some water" in English, and picks the right verb for a boy or a girl in Urdu. It works by rules, so it gives the same answer every time and needs no internet.
+
+![How tapped cards become a spoken sentence](docs/diagrams/fig07_realiser.png)
 
 ## Run it
 
