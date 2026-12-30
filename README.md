@@ -15,6 +15,10 @@
 
 </div>
 
+[![AutiMate on three phones: the home screen, the talking board saying "I feel happy", and the board in Urdu](demo-media/hero-1920x1080.png)](demo-media/autimate-demo-landscape.mp4)
+
+**[▶ Watch the 30-second demo](demo-media/autimate-demo-landscape.mp4)** (with sound), or the [vertical version for phones](demo-media/autimate-demo-vertical.mp4).
+
 ![The six emotion faces AutiMate draws in code: happy, sad, angry, scared, surprised and neutral](docs/screenshots/emotion-faces.png)
 
 *The six emotions a child practises with. Each face is drawn in code, so its intensity can change.*
